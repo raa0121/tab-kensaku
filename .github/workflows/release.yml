@@ -1,0 +1,117 @@
+name: Release
+
+# AMO への更新提出と GitHub Release の作成。初回の listed 提出は
+# 説明文・カテゴリ・スクリーンショットが要るので Web UI で行い、
+# ここは 2 回目以降だけを受け持つ (docs/releasing.md 参照)。
+on:
+  push:
+    tags:
+      - "v*"
+  # AMO 提出だけ通って Release 作成で落ちたときの復旧用。AMO は同じ版を
+  # 再提出できないので、タグの再実行では提出で落ちて Release に
+  # 辿り着けない。提出を飛ばして Release だけ作り直せるようにしてある。
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "対象のタグ (例: v0.1.1)"
+        required: true
+        type: string
+      skip_amo:
+        description: "AMO 提出を飛ばして Release だけ作る"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+# 同じタグの二重実行は AMO 提出が競合するので直列化する
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      # タグ Push では常に提出する。手動実行のときだけ飛ばせる
+      SUBMIT_AMO: ${{ github.event_name == 'push' || !inputs.skip_amo }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # AMO は同じ版を再提出できないので、版のずれはビルド前に落とす。
+      # ずれたまま提出すると、タグと違う版が AMO に焼き付いてしまう
+      - name: Check versions match the tag
+        run: |
+          version="${TAG#v}"
+          manifest=$(node -p "JSON.parse(require('fs').readFileSync('static/manifest.json','utf8')).version")
+          package=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+          if [ "$version" != "$manifest" ] || [ "$version" != "$package" ]; then
+            echo "::error::版番号がずれています: タグ $TAG / static/manifest.json $manifest / package.json $package"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Check AMO secrets are registered
+        if: env.SUBMIT_AMO == 'true'
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          missing=""
+          [ -n "$AMO_JWT_ISSUER" ] || missing="$missing AMO_JWT_ISSUER"
+          [ -n "$AMO_JWT_SECRET" ] || missing="$missing AMO_JWT_SECRET"
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets が未登録です:$missing (Settings > Secrets and variables > Actions、取得先 https://addons.mozilla.org/developers/addon/api/key/ )"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      # lint は dist/ を見るので、先にビルドしておく
+      - run: npm run build
+      - run: npm run lint
+      - run: npm run package
+      # AMO はバンドル済みコードの提出に可読ソースの添付を求める
+      - run: npm run source-zip
+
+      # 審査は数時間から数日かかることがあり、ジョブ上限にも当たるので
+      # --approval-timeout 0 で提出だけして終わる。バリデーションの完了と
+      # ソース添付までは web-ext が待つ。結果は AMO のメールで知る。
+      # 認証情報は引数に出さず、web-ext が読む環境変数で渡す
+      - name: Submit to AMO (listed)
+        if: env.SUBMIT_AMO == 'true'
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          node node_modules/web-ext/bin/web-ext.js sign \
+            --source-dir dist \
+            --artifacts-dir artifacts \
+            --channel listed \
+            --approval-timeout 0 \
+            --upload-source-code "artifacts/tab-kensaku-$VERSION-source.zip"
+
+      # listed の署名済み xpi は審査通過後に AMO が配るものなので、ここに
+      # 置くのは提出したものと同じ dist/ から作った未署名 zip とソース。
+      # 既に Release があるときは添付だけ入れ替えて、復旧の再実行を通す
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="artifacts/tab-kensaku-$VERSION.zip"
+          source="artifacts/tab-kensaku-$VERSION-source.zip"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$zip" "$source" --clobber
+          else
+            gh release create "$TAG" "$zip" "$source" \
+              --verify-tag --title "$TAG" --generate-notes
+          fi
