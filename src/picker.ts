@@ -231,7 +231,7 @@ export function createPicker(parent: HTMLElement | ShadowRoot, opts: PickerOptio
     const wordsLabel = el("label", undefined, "エイリアス（スペース区切り。空で削除）");
     const words = el("input");
     words.value = result.tab.aliases.join(" ");
-    words.placeholder = "tsumugi 橘紬希";
+    words.placeholder = "例: kaigi 週次";
     wordsLabel.append(words);
     editor.append(
       el("div", "tk-title", result.tab.title),
