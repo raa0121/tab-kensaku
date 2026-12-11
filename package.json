@@ -1,0 +1,29 @@
+{
+  "name": "tab-kensaku",
+  "version": "0.1.0",
+  "description": "Command-launcher-style tab switcher for Firefox: fzf-style fuzzy matching plus migemo, so romaji queries reach Japanese tab titles.",
+  "license": "MIT",
+  "author": "raa0121",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
+    "test": "node scripts/test.mjs",
+    "lint": "node node_modules/web-ext/bin/web-ext.js lint --source-dir dist",
+    "package": "node scripts/build.mjs && node node_modules/web-ext/bin/web-ext.js build --source-dir dist --artifacts-dir artifacts --overwrite-dest",
+    "source-zip": "node scripts/source-zip.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "dependencies": {
+    "jsmigemo": "0.5.2"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.25.0",
+    "jsdom": "^31.2.0",
+    "typescript": "^5.7.0",
+    "web-ext": "^8.0.0"
+  }
+}
