@@ -1,15 +1,16 @@
 name: Release
 
-# AMO への更新提出と GitHub Release の作成。初回の listed 提出は
-# 説明文・カテゴリ・スクリーンショットが要るので Web UI で行い、
-# ここは 2 回目以降だけを受け持つ (docs/releasing.md 参照)。
+# AMO への提出と GitHub Release の作成。初回の listed 提出は説明文・
+# カテゴリ・スクリーンショットが要るので Web UI で行うが、その版のタグも
+# ここを通る。提出前に AMO の既存版を見て、既にあれば提出を飛ばすので、
+# Web UI で出した版や、提出だけ通ったジョブの再実行でも落ちない
+# (docs/releasing.md 参照)。
 on:
   push:
     tags:
       - "v*"
-  # AMO 提出だけ通って Release 作成で落ちたときの復旧用。AMO は同じ版を
-  # 再提出できないので、タグの再実行では提出で落ちて Release に
-  # 辿り着けない。提出を飛ばして Release だけ作り直せるようにしてある。
+  # Secrets が無い・AMO に触りたくない状態で Release だけ作り直す道。
+  # 通常の復旧はタグのジョブの再実行で足りる。
   workflow_dispatch:
     inputs:
       tag:
@@ -73,6 +74,18 @@ jobs:
             exit 1
           fi
 
+      # AMO は同じ版を再提出できないので、既にある版は提出を飛ばす。
+      # 依存の無いスクリプトなので npm ci より前に置けて、AMO に
+      # 触れないときはビルドを待たずに落ちる。確認できなかった場合は
+      # スクリプトが異常終了する (「無い」とみなして提出には進まない)
+      - name: Check whether the version is already on AMO
+        id: amo_check
+        if: env.SUBMIT_AMO == 'true'
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node scripts/amo-version-exists.mjs "$VERSION"
+
       - run: npm ci
       - run: npm test
       - run: npm run typecheck
@@ -88,7 +101,7 @@ jobs:
       # ソース添付までは web-ext が待つ。結果は AMO のメールで知る。
       # 認証情報は引数に出さず、web-ext が読む環境変数で渡す
       - name: Submit to AMO (listed)
-        if: env.SUBMIT_AMO == 'true'
+        if: env.SUBMIT_AMO == 'true' && steps.amo_check.outputs.exists != 'true'
         env:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
@@ -101,7 +114,8 @@ jobs:
             --upload-source-code "artifacts/tab-kensaku-$VERSION-source.zip"
 
       # listed の署名済み xpi は審査通過後に AMO が配るものなので、ここに
-      # 置くのは提出したものと同じ dist/ から作った未署名 zip とソース。
+      # 置くのはタグのコードから作った未署名 zip とソース。提出を飛ばした
+      # 版では、Web UI に上げたものとタグが同じコミットであることが前提。
       # 既に Release があるときは添付だけ入れ替えて、復旧の再実行を通す
       - name: Create GitHub Release
         env:
