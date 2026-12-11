@@ -8,6 +8,7 @@ export interface TabInfo extends SearchItem {
   muted: boolean;
   discarded: boolean;
   otherWindow: boolean;
+  current: boolean;
   aliasPattern: string | null;
   suggestedPattern: string;
 }

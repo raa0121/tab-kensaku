@@ -63,7 +63,7 @@ id: i + 1, title, url, aliases: [],
 lastAccessed: 1_000_000 - i * 1000,
 windowId: flags.otherWindow? 2: 1,
 favIconUrl: "", pinned: false, audible: false, muted: false,
-discarded: false, otherWindow: false,
+discarded: false, otherWindow: false, current: false,
 aliasPattern: null, suggestedPattern: new URL(url).hostname,
 ...flags,
 }));

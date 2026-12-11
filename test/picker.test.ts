@@ -16,7 +16,7 @@ function makeTab(id: number, title: string, extra: Partial<TabInfo> = {}): TabIn
   return {
     id, title, url: `https://example.jp/${id}`, lastAccessed: id, aliases: [],
     windowId: 1, favIconUrl: "", pinned: false, audible: false, muted: false,
-    discarded: false, otherWindow: false, aliasPattern: null,
+    discarded: false, otherWindow: false, current: false, aliasPattern: null,
     suggestedPattern: `example.jp/${id}`, ...extra,
   };
 }
@@ -27,10 +27,10 @@ const all: TabResult[] = [
   { tab: makeTab(3, "GitHub Pull Requests", { discarded: true }), titleRanges: [] },
 ];
 
-function setup() {
+function setup(initial: TabResult[] = all) {
   document.body.replaceChildren();
   const sent: any[] = [];
-  let tabs = [...all];
+  let tabs = [...initial];
   g.browser = {
     runtime: {
       sendMessage: async (msg: any) => {
@@ -115,4 +115,25 @@ test("F2 alias editor saves pattern and words", async () => {
   assert.equal(save.pattern, "example.jp/1");
   assert.deepEqual(save.words, ["nikomanga", "ニコ漫画"]);
   assert.ok(document.querySelector(".tk-row"));
+});
+
+test("current tab gets a badge, Enter just closes, F2 still works", async () => {
+  const current: TabResult[] = [
+    { tab: makeTab(9, "いま見ているページ", { current: true }), titleRanges: [] },
+    ...all,
+  ];
+  const { sent, key, closedCount } = setup(current);
+  await tick();
+  assert.ok(document.querySelector(".tk-selected")?.textContent?.includes("現在"));
+  key({ key: "F2" });
+  const inputs = document.querySelectorAll(".tk-editor input");
+  assert.equal((inputs[0] as HTMLInputElement).value, "example.jp/9");
+  (inputs[1] as HTMLInputElement).value = "ima";
+  inputs[1].dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  await tick();
+  assert.ok(sent.some((m) => m.type === "saveAlias" && m.pattern === "example.jp/9"));
+  key({ key: "Enter" });
+  await tick();
+  assert.equal(sent.filter((m) => m.type === "activate").length, 0);
+  assert.equal(closedCount(), 1);
 });

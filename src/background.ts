@@ -71,7 +71,7 @@ async function snapshot(context: Context): Promise<TabInfo[]> {
   await aliasesLoaded;
   const tabs = await browser.tabs.query({});
   return tabs
-    .filter((t) => t.id !== undefined && t.id !== context.currentTabId && t.incognito === context.incognito)
+    .filter((t) => t.id !== undefined && t.incognito === context.incognito)
     .map((t) => {
       const info: TabInfo = {
         id: t.id!,
@@ -86,6 +86,7 @@ async function snapshot(context: Context): Promise<TabInfo[]> {
         muted: !!t.mutedInfo?.muted,
         discarded: !!t.discarded,
         otherWindow: context.windowId !== null && t.windowId !== context.windowId,
+        current: t.id === context.currentTabId,
         aliasPattern: null,
         suggestedPattern: suggestedPattern(t.url || ""),
       };
@@ -95,7 +96,11 @@ async function snapshot(context: Context): Promise<TabInfo[]> {
 }
 
 function runSearch(session: Session, query: string): TabResult[] {
-  return matcher.search(session.tabs, query, 50).map((r) => ({ tab: r.item, titleRanges: r.titleRanges }));
+  // The current tab would head the MRU list and break Alt+K + Enter as a
+  // bounce to the previous tab, so it only joins once a query is typed
+  // (which is also what makes F2 aliases work on the page being viewed).
+  const tabs = query.trim() ? session.tabs : session.tabs.filter((t) => !t.current);
+  return matcher.search(tabs, query, 50).map((r) => ({ tab: r.item, titleRanges: r.titleRanges }));
 }
 
 async function contextFor(sender: MessageSender, ctxToken?: string): Promise<Context> {

@@ -171,6 +171,7 @@ export function createPicker(parent: HTMLElement | ShadowRoot, opts: PickerOptio
       main.append(titleNode(result), el("div", "tk-host", hostOf(tab.url)));
       row.append(main);
       const badges: string[] = [];
+      if (tab.current) badges.push("現在");
       if (tab.pinned) badges.push("ピン");
       if (tab.audible) badges.push(tab.muted ? "ミュート" : "音声");
       else if (tab.muted) badges.push("ミュート");
@@ -206,7 +207,9 @@ export function createPicker(parent: HTMLElement | ShadowRoot, opts: PickerOptio
   async function activate(index = selected): Promise<void> {
     const result = results[index];
     if (!result) return;
-    await browser.runtime.sendMessage({ type: "activate", tabId: result.tab.id, windowId: result.tab.windowId });
+    if (!result.tab.current) {
+      await browser.runtime.sendMessage({ type: "activate", tabId: result.tab.id, windowId: result.tab.windowId });
+    }
     opts.close();
   }
 
