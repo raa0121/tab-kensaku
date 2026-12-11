@@ -9,5 +9,6 @@ await build({
   outdir: "test/.built",
   external: ["jsdom"],
 });
-const r = spawnSync(process.execPath, ["--test", "test/.built/matcher.test.js", "test/.built/picker.test.js", "test/.built/background.test.js"], { stdio: "inherit" });
+// amo-version-exists は素の mjs なので、バンドルせずそのまま回す
+const r = spawnSync(process.execPath, ["--test", "test/.built/matcher.test.js", "test/.built/picker.test.js", "test/.built/background.test.js", "test/amo-version-exists.test.mjs"], { stdio: "inherit" });
 process.exit(r.status ?? 1);
