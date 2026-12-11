@@ -91,7 +91,7 @@ F2 でその場で追加できる。外部送信は一切しない。
 - yet-another-migemo-dict v0.6 のコンパクト辞書（Mozc + UniDic ベース、
   BSD-3-Clause、1,384,379 バイト）を同梱。出典・SHA-256・ライセンスは
   THIRD_PARTY.md と licenses/ に記録
-- manifest: ID `tab-kensaku@raa0121.info`、`strict_min_version: 140.0`
+- manifest: ID `tab-kensaku@raa0121.info`、`strict_min_version: 142.0`
   （data_collection_permissions の宣言形式に合わせる）、
   `data_collection_permissions: { required: ["none"] }`
   （2025-11-03 以降の新規提出は MV2 でも必須）。バンドルは minify しない

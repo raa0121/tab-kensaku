@@ -44,7 +44,7 @@ AMO（addons.mozilla.org）での公開は準備中です。それまでは、
 [開発](#開発)の手順でビルドして一時読み込みで試すか、
 自分で署名してお使いください。
 
-動作環境は Firefox 140 以降です。Manifest V2 の常駐 background に
+動作環境は Firefox 142 以降です。Manifest V2 の常駐 background に
 migemo 辞書を置くことで、ショートカットを押してから開くまでの待ち時間を
 なくしています。プライベートウィンドウで使いたい場合は、`about:addons` の
 tab-kensaku の設定で、プライベートウィンドウでの実行を許可してください。
