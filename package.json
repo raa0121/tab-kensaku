@@ -1,6 +1,6 @@
 {
   "name": "tab-kensaku",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Command-launcher-style tab switcher for Firefox: fzf-style fuzzy matching plus migemo, so romaji queries reach Japanese tab titles.",
   "license": "MIT",
   "author": "raa0121",

@@ -22,7 +22,7 @@ AMO では同じバージョンを再提出できません。提出した版は�
 
 ## v1.0.0（初回 listed）の流れ
 
-1. 版番号 2 か所を 1.0.0 に上げてコミットし、そのコミットで
+1. 版番号を 1.0.0 に上げてコミットし、そのコミットで
    手元ビルドした zip とソース zip を、Web UI から既存アドオンの
    listed 版として提出します。説明文などは
    [amo-listing.md](amo-listing.md) の下書きから入れます
@@ -52,17 +52,21 @@ Settings → Secrets and variables → Actions → New repository secret
 
 ### 版番号を上げてタグを切る
 
-版番号は `static/manifest.json` と `package.json` の 2 か所に
-あります。両方を上げてコミットし、同じ版のタグを Push してください。
+版番号は `static/manifest.json`、`package.json`、
+`package-lock.json` にあります。後ろの 2 つは
+`npm version <版> --no-git-tag-version` で一緒に上がるので、
+manifest だけ手で揃えてください。lock が古いままだと
+`npm ci` が同期ずれで止まることがあります。上げたらコミットし、
+同じ版のタグを Push してください。
 
 ```sh
-# static/manifest.json と package.json の version を 0.1.1 に上げてから
+# npm version 0.1.1 --no-git-tag-version と static/manifest.json の手修正で版を上げてから
 git commit -am "Release v0.1.1"
 git tag v0.1.1
 git push origin master v0.1.1
 ```
 
-タグと 2 か所の版番号がずれていると、ワークフローは提出前に
+タグと manifest / package.json の版番号がずれていると、ワークフローは提出前に
 失敗します。ずれたまま出すと、タグと違う版が AMO に焼き付いて
 しまうためです。
 

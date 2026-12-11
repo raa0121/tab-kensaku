@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "tab-kensaku",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "コマンドランチャ式のタブ移動。fuzzy + migemo で、ローマ字のまま日本語タイトルのタブへ飛べます。",
   "browser_specific_settings": {
     "gecko": {
