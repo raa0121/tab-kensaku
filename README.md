@@ -40,9 +40,10 @@ XUL/Migemo がロケーションバーで提供していたものでした。Web
 
 ## インストール
 
-AMO（addons.mozilla.org）での公開は準備中です。それまでは、
-[開発](#開発)の手順でビルドして一時読み込みで試すか、
-自分で署名してお使いください。
+Firefox Add-ons（AMO）で公開しています。
+[tab-kensaku - migemo tab picker](https://addons.mozilla.org/firefox/addon/tab-kensaku/)
+からインストールできます。ソースから試したい場合は、
+[開発](#開発)の手順でビルドして一時読み込みもできます。
 
 動作環境は Firefox 142 以降です。Manifest V2 の常駐 background に
 migemo 辞書を置くことで、ショートカットを押してから開くまでの待ち時間を
