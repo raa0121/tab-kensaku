@@ -1,5 +1,7 @@
 # tab-kensaku
 
+[![AMO version](https://img.shields.io/amo/v/tab-kensaku)](https://addons.mozilla.org/firefox/addon/tab-kensaku/)
+
 > A command-launcher-style tab switcher for Firefox. Press `Alt+K`, type a
 > few letters, hit Enter. Matching combines fzf-style fuzzy search with
 > [migemo](https://github.com/oguna/jsmigemo), so romaji queries reach
